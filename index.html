@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Race Condition &amp; Mutex Visualizer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">OS Concepts &middot; Concurrency</div>
+    <h1>Race Condition <span>&amp;</span> Mutex Visualizer</h1>
+    <div class="sub">Two threads increment a shared bank balance by 10. Step them manually to force a bad interleaving, or run it automatically. Flip the lock on to see mutual exclusion fix it.</div>
+  </header>
+
+  <div class="controls">
+    <button class="primary" id="stepA">Step Thread A</button>
+    <button class="primary" id="stepB">Step Thread B</button>
+    <div class="divider"></div>
+    <button id="autoRandom">Auto-interleave (random)</button>
+    <button id="autoBug">Force worst-case interleaving</button>
+    <div class="divider"></div>
+    <button class="danger" id="resetBtn">Reset</button>
+
+    <div class="toggle-row">
+      <div class="toggle" id="lockToggleWrap">
+        <span>Lock disabled</span>
+        <div class="switch" id="lockSwitch"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="thread-card" id="threadA">
+      <div class="thread-head">
+        <span class="name">Thread A</span>
+        <span class="state-pill" id="stateA">ready</span>
+      </div>
+      <div class="code" id="codeA"></div>
+      <div class="reg">
+        <span>local register</span>
+        <b id="regA">&mdash;</b>
+      </div>
+    </div>
+
+    <div class="center-col">
+      <div class="memory-box" id="memBox">
+        <div class="label">shared memory</div>
+        <div class="value" id="memValue">100</div>
+      </div>
+      <div class="lock-box" id="lockBox">
+        <div class="label">mutex</div>
+        <div class="lock-icon" id="lockIcon">&#128275;</div>
+        <div class="lock-holder" id="lockHolder">unlocked</div>
+      </div>
+      <div class="outcome">
+        <div class="row"><span>expected</span><b id="expectedVal">120</b></div>
+        <div class="row"><span>actual</span><b id="actualVal">100</b></div>
+        <div class="verdict pending" id="verdict">run the simulation</div>
+      </div>
+    </div>
+
+    <div class="thread-card" id="threadB">
+      <div class="thread-head">
+        <span class="name">Thread B</span>
+        <span class="state-pill" id="stateB">ready</span>
+      </div>
+      <div class="code" id="codeB"></div>
+      <div class="reg">
+        <span>local register</span>
+        <b id="regB">&mdash;</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <div class="explain">
+    <b>What's actually happening:</b> each thread runs <code>LOAD balance</code> &rarr; <code>ADD 10</code> &rarr; <code>STORE balance</code>. That's three separate steps, not one atomic operation. If Thread B reads <code>balance</code> before Thread A writes its update back, B's write overwrites A's &mdash; one of the two <code>+10</code>s is silently lost. Click "Force worst-case interleaving" with the lock off to see it happen on purpose: <code>LOAD A &rarr; LOAD B &rarr; STORE A &rarr; STORE B</code>. Then enable the lock and try again &mdash; Thread B will now <b>block</b> on acquiring the mutex until Thread A finishes its critical section and releases it, so both updates land correctly.
+  </div>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
