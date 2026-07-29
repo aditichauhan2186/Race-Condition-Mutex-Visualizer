@@ -11,18 +11,14 @@
   <header>
     <div class="eyebrow">OS Concepts &middot; Concurrency</div>
     <h1>Race Condition <span>&amp;</span> Mutex Visualizer</h1>
-    <div class="sub">Two threads increment a shared bank balance by 10. Step them manually to force a bad interleaving, or run it automatically. Flip the lock on to see mutual exclusion fix it.</div>
+    <div class="sub">Two threads increment a shared bank balance by 10. Step them manually to create any interleaving. Enable the lock to see mutual exclusion fix the race.</div>
   </header>
 
   <div class="controls">
     <button class="primary" id="stepA">Step Thread A</button>
     <button class="primary" id="stepB">Step Thread B</button>
     <div class="divider"></div>
-    <button id="autoRandom">Auto-interleave (random)</button>
-    <button id="autoBug">Force worst-case interleaving</button>
-    <div class="divider"></div>
     <button class="danger" id="resetBtn">Reset</button>
-
     <div class="toggle-row">
       <div class="toggle" id="lockToggleWrap">
         <span>Lock disabled</span>
@@ -31,6 +27,7 @@
     </div>
   </div>
 
+  <!-- Row 1: thread cards + shared memory -->
   <div class="stage">
     <div class="thread-card" id="threadA">
       <div class="thread-head">
@@ -74,10 +71,53 @@
     </div>
   </div>
 
-  <div class="log" id="log"></div>
+  <!-- Row 2: lock internals (left) + event log (right) -->
+  <div class="bottom-row">
 
-  <div class="explain">
-    <b>What's actually happening:</b> each thread runs <code>LOAD balance</code> &rarr; <code>ADD 10</code> &rarr; <code>STORE balance</code>. That's three separate steps, not one atomic operation. If Thread B reads <code>balance</code> before Thread A writes its update back, B's write overwrites A's &mdash; one of the two <code>+10</code>s is silently lost. Click "Force worst-case interleaving" with the lock off to see it happen on purpose: <code>LOAD A &rarr; LOAD B &rarr; STORE A &rarr; STORE B</code>. Then enable the lock and try again &mdash; Thread B will now <b>block</b> on acquiring the mutex until Thread A finishes its critical section and releases it, so both updates land correctly.
+    <div class="lock-internals" id="lockInternalsPanel">
+      <div class="lock-internals-head">
+        <span class="title">&#128274; Lock Internals</span>
+        <span class="subtitle">how the mutex works under the hood</span>
+      </div>
+      <div class="lock-internals-body">
+
+        <div class="li-section">
+          <div class="li-section-title">1 &mdash; underlying flag</div>
+          <div class="flag-row">
+            <span class="flag-var">locked =</span>
+            <span class="flag-val unlocked" id="flagVal">0</span>
+          </div>
+          <div class="flag-note">
+            A mutex is a <b>single integer</b>: <b>0</b> = free, <b>1</b> = held. Everything else is built on top of atomically reading and writing this one value.
+          </div>
+        </div>
+
+        <div class="li-section">
+          <div class="li-section-title">2 &mdash; acquire() via test&#8209;and&#8209;set</div>
+          <div class="tas-code" id="tasCode"></div>
+          <div class="tas-legend">
+            <span><span class="dot dot-a"></span>Thread A</span>
+            <span><span class="dot dot-b"></span>Thread B</span>
+            <span><span class="dot dot-both"></span>both</span>
+          </div>
+        </div>
+
+        <div class="li-section">
+          <div class="li-section-title">3 &mdash; wait queue (FIFO)</div>
+          <div class="queue-track" id="queueTrack"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="log-col">
+      <div class="log-head">Event log</div>
+      <div class="log" id="log"></div>
+      <div class="explain">
+        <b>Tip:</b> step A once (LOAD), then B twice (LOAD+ADD), then finish A, then B &mdash; B's stale read overwrites A's result. Enable the lock and repeat to see the fix.
+      </div>
+    </div>
+
   </div>
 
 </div>
